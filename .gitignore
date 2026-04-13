@@ -1,0 +1,13 @@
+# Vault password file — НИКОГДА не коммитить!
+.vault_pass
+*.vault_pass
+
+# Temporary ansible files
+*.retry
+.ansible/
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_rsa.pub

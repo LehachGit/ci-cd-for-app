@@ -1,0 +1,16 @@
+---
+- name: Создание структуры директорий (deploy_helper)
+  community.general.deploy_helper:
+    path: "{{ app_release_root }}"
+    release: "{{ app_release_ci_sha }}"
+    state: present
+    keep_releases: "{{ app_release_keep_releases }}"
+  register: app_deploy_helper
+
+- name: Создание директории нового релиза
+  ansible.builtin.file:
+    path: "{{ deploy_helper.new_release_path }}"
+    state: directory
+    owner: "{{ app_common_fowner }}"
+    group: "{{ app_common_fgroup }}"
+    mode: '0755'

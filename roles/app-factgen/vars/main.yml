@@ -1,0 +1,36 @@
+---
+# CI_COMMIT_SHA — полный SHA коммита. Используется как имя директории релиза.
+app_factgen_ci_sha: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'CI_COMMIT_SHA'), app_factgen_ci_sha_debug) }}"
+
+# CI_COMMIT_BRANCH — имя ветки. Используется для формирования домена и имени контейнера.
+app_factgen_ci_branch: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'CI_COMMIT_BRANCH'), app_factgen_ci_branch_debug) }}"
+
+# CI_PROJECT_DIR — директория с исходниками на GitLab runner-е.
+app_factgen_ci_dir: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'CI_PROJECT_DIR'), app_factgen_ci_dir_debug) }}"
+
+# CI_SERVER_HOST — хост GitLab сервера (для формирования URL репозитория).
+app_factgen_ci_server_host: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'CI_SERVER_HOST'), app_factgen_ci_server_host_debug) }}"
+
+# CI_PROJECT_PATH — путь проекта в GitLab (группа/репо, без .git).
+app_factgen_ci_project_path: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'CI_PROJECT_PATH'), app_factgen_ci_project_path_debug) }}"
+
+# ENVIRONMENT — переменная из workflow.yml: development / testing / production.
+# Устанавливается автоматически на основе имени ветки через workflow rules.
+app_factgen_ci_env: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'ENVIRONMENT'), app_factgen_ci_env_debug) }}"
+
+app_factgen_ci_deployment_dirname: "{{ (app_factgen_debug_mode == false) | ternary(lookup('ansible.builtin.env', 'DEPLOYMENT_DIRECTORY'), app_factgen_ci_deployment_dirname_debug) }}"
+
+# Полный URL репозитория приложения (для git clone если нужен).
+app_factgen_ci_repo_url: "https://{{ app_factgen_ci_server_host }}/{{ app_factgen_ci_project_path }}.git"
+
+app_factgen_env_map:
+  - ci: development
+    var: dev
+  - ci: testing
+    var: test
+  - ci: frontend
+    var: frontend
+  - ci: staging
+    var: stage
+  - ci: production
+    var: "{{ app_factgen_ci_branch }}"

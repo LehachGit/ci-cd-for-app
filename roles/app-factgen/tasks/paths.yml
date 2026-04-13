@@ -1,0 +1,39 @@
+---
+- name: Пути для релизов приложения
+  tags:
+    - always
+    - app
+  block:
+
+    - name: Корневая директория для данного сайта
+      ansible.builtin.set_fact:
+        app_factgen_public_site: "{{ [app_release_wroot, app_release_dirname] | join('/') }}"
+
+    - name: Директория окружения (dev/test/prod)
+      ansible.builtin.set_fact:
+        app_factgen_release_root: >-
+          {{
+            app_factgen_public_site
+            if (app_ngx_docker_enabled | bool)
+            else ([app_factgen_public_site, app_release_env_dir] | join('/'))
+          }}
+
+    - name: Директория releases и симлинк current
+      ansible.builtin.set_fact:
+        app_factgen_release_releases_dir: "{{ [app_factgen_release_root, 'releases'] | join('/') }}"
+        app_factgen_release_current: "{{ [app_factgen_release_root, 'current'] | join('/') }}"
+
+    - name: Поиск старых релизов
+      ansible.builtin.find:
+        paths: "{{ app_factgen_release_releases_dir }}"
+        file_type: directory
+        excludes:
+          - "{{ app_factgen_ci_sha }}"
+      register: app_factgen_old_releases_find
+      ignore_errors: true
+      tags:
+        - app
+
+    - name: Список старых релизов
+      ansible.builtin.set_fact:
+        app_factgen_old_releases: "{{ app_factgen_old_releases_find.files | default([]) | map(attribute='path') | list }}"

@@ -1,0 +1,6 @@
+---
+- name: "Generate facts: {{ lookup('ansible.builtin.env', 'CI_COMMIT_SHA') }}"
+  hosts: site
+  gather_facts: false
+  roles:
+    - app-factgen

@@ -1,0 +1,5 @@
+include:
+  - local: '/ci/templates/workflow.yml'
+  - local: '/ci/templates/app/preflight.yml'
+  - local: '/ci/templates/app/deployment.yml'
+  - local: '/ci/templates/app/cleanup.yml'

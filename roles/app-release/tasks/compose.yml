@@ -1,0 +1,30 @@
+---
+- name: npm install
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: sh -c "cd {{ app_release_container_path }} && npm install --include=dev"
+
+- name: prisma migrate deploy
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: sh -c "cd {{ app_release_container_path }} && npx prisma migrate deploy --schema=./Prisma/schema.prisma"
+
+- name: create-admin
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: sh -c "cd {{ app_release_container_path }} && node Prisma/scripts/create-admin-db-docker.js"
+
+- name: prisma generate
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: sh -c "cd {{ app_release_container_path }} && npx prisma generate --schema=./Prisma/schema.prisma"
+
+- name: npm run build
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: sh -c "cd {{ app_release_container_path }} && npm run build"

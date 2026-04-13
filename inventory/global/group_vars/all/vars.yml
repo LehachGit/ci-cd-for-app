@@ -1,0 +1,11 @@
+---
+# владелец файлов по умолчанию
+app_common_fowner: root
+app_common_fgroup: root
+
+# имя сервиса ноды
+app_node_service_name: node20
+
+# образ ноды
+app_node_image: node:20-alpine
+

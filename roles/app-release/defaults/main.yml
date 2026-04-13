@@ -1,0 +1,20 @@
+---
+# certbot
+app_cbot_retries: 2
+app_cbot_retry_delay: 30
+
+#колличество релизов
+app_release_keep_releases: 1
+
+# включение синхронизации
+app_release_sync_enabled: true
+
+# файлы которые не копируются
+app_release_rsync_excludes:
+  - ".git"
+  - ".gitlab-ci.yml"
+  - "ansible.cfg"
+  - ".deployment"
+  - "deployment"
+  - "node_modules"
+  - ".next"

@@ -1,0 +1,13 @@
+---
+- name: Синхронизация исходников через rsync
+  ansible.posix.synchronize:
+    src: "{{ app_release_ci_dir }}/"
+    dest: "{{ deploy_helper.new_release_path }}"
+    mode: push
+    recursive: true
+    perms: false
+    rsync_opts: "{{ app_release_rsync_excludes | map('regex_replace', '^', '--exclude=') | list }}"
+  check_mode: false
+  when:
+    - app_release_sync_enabled | bool
+    - ansible_check_mode is false

@@ -1,0 +1,50 @@
+---
+- name: Передача фактов в app-release и app-cleanup роли
+  ansible.builtin.set_fact:
+    app_release_ci_sha: "{{ app_factgen_ci_sha }}"
+    app_release_ci_branch: "{{ app_factgen_ci_branch }}"
+    app_release_ci_dir: "{{ app_factgen_ci_dir }}"
+    app_release_ci_env: "{{ app_factgen_ci_env }}"
+    app_release_common_env: "{{ app_factgen_common_env }}"
+    app_release_common_branch: "{{ app_factgen_common_branch }}"
+    app_release_common_default_branch: "{{ app_factgen_common_default_branch }}"
+    app_release_common_ansible_root: "{{ app_factgen_common_ansible_root }}"
+    app_release_root: "{{ app_factgen_release_root }}"
+    app_release_current: "{{ app_factgen_release_current }}"
+    app_release_compose_src: "{{ app_factgen_compose_src }}"
+    app_release_compose_file: "{{ app_factgen_compose_file }}"
+    app_release_env_file: "{{ app_factgen_env_file }}"
+    app_release_nextcloud_compose_src: "{{ app_factgen_nextcloud_compose_src }}"
+    app_release_container_path: >-
+      {{
+        (app_ngx_docker_enabled | bool)
+        | ternary(
+            '/app-releases/releases/' + app_factgen_ci_sha,
+            app_factgen_release_root + '/releases/' + app_factgen_ci_sha
+          )
+      }}
+
+    # nginx
+    app_release_ngx_vhost_app: "{{ app_factgen_ngx_vhost_app }}"
+    app_release_ngx_vhost_cloud: "{{ app_factgen_ngx_vhost_cloud }}"
+    app_release_ngx_cfg_name_app: "{{ app_factgen_ngx_cfg_name_app }}"
+    app_release_ngx_cfg_name_cloud: "{{ app_factgen_ngx_cfg_name_cloud }}"
+    app_release_ngx_root_app: "{{ app_factgen_ngx_root_app }}"
+    app_release_ngx_root_cloud: "{{ app_factgen_ngx_root_cloud }}"
+    app_release_ngx_crtpath_app: "{{ app_factgen_ngx_crtpath_app }}"
+    app_release_ngx_pkpath_app: "{{ app_factgen_ngx_pkpath_app }}"
+    app_release_ngx_crtpath_cloud: "{{ app_factgen_ngx_crtpath_cloud }}"
+    app_release_ngx_pkpath_cloud: "{{ app_factgen_ngx_pkpath_cloud }}"
+    app_release_ngx_docker_enabled: "{{ app_ngx_docker_enabled | bool }}"
+    app_release_ngx_ssl_enabled: "{{ app_factgen_ngx_ssl_enabled | default(false) | bool }}"
+
+    # cleanup
+    app_cleanup_old_releases: "{{ app_factgen_old_releases }}"
+    app_cleanup_ngx_old_configs: "{{ app_factgen_ngx_old_configs }}"
+
+    # хуки
+    app_release_hooks_before_sync_files: "{{ app_factgen_hooks_before_sync_files }}"
+    app_release_hooks_after_sync_files: "{{ app_factgen_hooks_after_sync_files }}"
+    app_release_hooks_before_release_files: "{{ app_factgen_hooks_before_release_files }}"
+  tags:
+    - always

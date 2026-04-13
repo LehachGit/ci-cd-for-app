@@ -1,0 +1,28 @@
+---
+- name: Окружение (dev/test/stage/prod)
+  ansible.builtin.set_fact:
+    app_factgen_common_env: "{{ app_factgen_env_map | selectattr('ci', 'equalto', app_factgen_ci_env) | map(attribute='var') | first | default('dev', true) }}"
+  tags:
+    - always
+
+- name: Санитизация имени ветки (замена спецсимволов)
+  ansible.builtin.set_fact:
+    app_factgen_common_branch: "{{ app_factgen_ci_branch
+                                    | lower
+                                    | regex_replace('[^0-9a-z]', '-')
+                                    | regex_replace('^-', '')
+                                    | regex_replace('-$', '') }}"
+  tags:
+    - always
+
+- name: Является ли ветка стандартной
+  ansible.builtin.set_fact:
+    app_factgen_common_default_branch: "{{ app_factgen_ci_branch in app_factgen_common_default_branches }}"
+  tags:
+    - always
+
+- name: Директория deployment (откуда вызываются плейбуки)
+  ansible.builtin.set_fact:
+    app_factgen_common_ansible_root: "{{ [app_factgen_ci_dir, app_factgen_ci_deployment_dirname] | join('/') }}"
+  tags:
+    - always

@@ -1,0 +1,85 @@
+---
+- name: Nginx факты для dev/test (хостовой nginx)
+  tags:
+    - always
+    - app
+  when: not (app_ngx_docker_enabled | bool)
+  block:
+
+    - name: Домен для library app с именем ветки
+      ansible.builtin.set_fact:
+        # пример: feature-branch.library.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+        # для стандартных веток (dev/test): dev.library.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+        app_factgen_ngx_vhost_app: >-
+          {{
+            ([app_factgen_common_env, app_library_domain_base] | join('.'))
+            if app_factgen_common_default_branch
+            else ([app_factgen_common_branch, app_library_domain_base] | join('.'))
+          }}
+        # домен nextcloud (фиксированный для окружения)
+        app_factgen_ngx_vhost_cloud: "{{ [app_factgen_common_env, app_cloud_domain_base] | join('.') }}"
+
+    - name: Имя файла конфига nginx для app
+      ansible.builtin.set_fact:
+        app_factgen_ngx_cfg_name_app: "{{ app_factgen_ngx_vhost_app }}.conf"
+        app_factgen_ngx_cfg_name_cloud: "{{ app_factgen_ngx_vhost_cloud }}.conf"
+
+    - name: Директория nginx конфигов для app
+      ansible.builtin.set_fact:
+        # пример: /etc/nginx/conf.d/virtual-hosts/library.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+        app_factgen_ngx_root_app: "{{ [app_ngx_vhosts_dir, app_release_dirname] | join('/') }}"
+        # пример: /etc/nginx/conf.d/virtual-hosts/cloud.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+        app_factgen_ngx_root_cloud: "{{ [app_ngx_vhosts_dir, (app_release_dirname | regex_replace('library\\.', 'cloud.'))] | join('/') }}"
+
+    - name: Пути к сертификатам (letsencrypt)
+      ansible.builtin.set_fact:
+        app_factgen_ngx_crtpath_app: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_app, 'fullchain.pem'] | join('/') }}"
+        app_factgen_ngx_pkpath_app: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_app, 'privkey.pem'] | join('/') }}"
+        app_factgen_ngx_crtpath_cloud: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_cloud, 'fullchain.pem'] | join('/') }}"
+        app_factgen_ngx_pkpath_cloud: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_cloud, 'privkey.pem'] | join('/') }}"
+
+    - name: SSL включён для dev/test (certbot обеспечит наличие сертификата)
+      ansible.builtin.set_fact:
+        app_factgen_ngx_ssl_enabled: true
+
+    - name: Поиск старых nginx конфигов app для очистки
+      ansible.builtin.find:
+        paths: "{{ app_factgen_ngx_root_app }}"
+        file_type: file
+        patterns: "*.conf"
+        excludes:
+          - "{{ app_factgen_ngx_cfg_name_app }}"
+        age: 7d
+      register: app_factgen_ngx_old_configs_find
+      ignore_errors: true
+
+    - name: Список старых nginx конфигов
+      ansible.builtin.set_fact:
+        app_factgen_ngx_old_configs: "{{ app_factgen_ngx_old_configs_find.files | default([]) | map(attribute='path') | list }}"
+
+- name: Nginx факты для prod (nginx в docker)
+  tags:
+    - always
+    - app
+  when: app_ngx_docker_enabled | bool
+  block:
+
+    - name: Домены прода (фиксированные)
+      ansible.builtin.set_fact:
+        app_factgen_ngx_vhost_app: "{{ app_library_domain }}"
+        app_factgen_ngx_vhost_cloud: "{{ app_cloud_domain }}"
+        app_factgen_ngx_cfg_name_app: "library.digi-tech.dev.conf"
+        app_factgen_ngx_cfg_name_cloud: "cloud.digi-tech.dev.conf"
+        app_factgen_ngx_root_app: "{{ app_ngx_conf_dir }}"
+        app_factgen_ngx_root_cloud: "{{ app_ngx_conf_dir }}"
+
+    - name: Пути к сертификатам прода
+      ansible.builtin.set_fact:
+        app_factgen_ngx_crtpath_app: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_app, 'fullchain.pem'] | join('/') }}"
+        app_factgen_ngx_pkpath_app: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_app, 'privkey.pem'] | join('/') }}"
+        app_factgen_ngx_crtpath_cloud: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_cloud, 'fullchain.pem'] | join('/') }}"
+        app_factgen_ngx_pkpath_cloud: "{{ [app_ngx_letsencrypt_cfgdir, 'live', app_factgen_ngx_vhost_cloud, 'privkey.pem'] | join('/') }}"
+
+    - name: Старые конфиги на проде не ищем (домены фиксированные)
+      ansible.builtin.set_fact:
+        app_factgen_ngx_old_configs: []

@@ -1,0 +1,17 @@
+deployment:release:
+  stage: deployment
+  environment:
+    name: ${ENVIRONMENT}
+  rules:
+    - if: $ENVIRONMENT == "production" || $ENVIRONMENT == "testing"
+      when: manual
+    - when: on_success
+  script: |
+
+    # запуск деплоя
+    ansible-playbook \
+      -i ${INVENTORY_DIRECTORY}/global/hosts.yml \
+      -i ${INVENTORY_DIRECTORY}/${ENVIRONMENT}/hosts.yml \
+      --tags ${RELEASE_APP_MOD} \
+      --vault-password-file $ANSIBLE_VAULT_PASSWORD \
+      ${PLAYBOOK_DIRECTORY}/${ENVIRONMENT}/deployment.yml

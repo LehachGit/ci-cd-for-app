@@ -1,0 +1,291 @@
+---
+- when: not (app_release_ngx_docker_enabled | bool)
+  block:
+    - name: Создание директорий для nginx конфигов (dev/test)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop:
+        - "{{ app_release_ngx_root_app }}"
+        - "{{ app_release_ngx_root_cloud }}"
+
+    - name: Проверка наличия SSL-сертификата для library app
+      ansible.builtin.stat:
+        path: "{{ app_release_ngx_crtpath_app }}"
+      register: app_ngx_stat_cert_app
+
+    - name: Проверка наличия SSL-сертификата для nextcloud
+      ansible.builtin.stat:
+        path: "{{ app_release_ngx_crtpath_cloud }}"
+      register: app_ngx_stat_cert_cloud
+
+    - name: Установка флагов SSL по наличию сертификатов
+      ansible.builtin.set_fact:
+        app_ngx_ssl_app: "{{ app_ngx_stat_cert_app.stat.exists | default(false) }}"
+        app_ngx_ssl_cloud: "{{ app_ngx_stat_cert_cloud.stat.exists | default(false) }}"
+
+    - when: not (app_ngx_ssl_app | bool) or not (app_ngx_ssl_cloud | bool)
+      block:
+        - name: Bootstrap HTTP конфиг для library app (без SSL, с proxy)
+          ansible.builtin.template:
+            src: nginx-app.conf.j2
+            dest: "{{ [app_release_ngx_root_app, app_release_ngx_cfg_name_app] | join('/') }}"
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Bootstrap HTTP конфиг для nextcloud (без SSL, с proxy)
+          ansible.builtin.template:
+            src: nginx-cloud.conf.j2
+            dest: "{{ [app_release_ngx_root_cloud, app_release_ngx_cfg_name_cloud] | join('/') }}"
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Проверка bootstrap конфигурации nginx
+          ansible.builtin.command:
+            cmd: nginx -t
+          changed_when: false
+
+        - name: Перезагрузка nginx (bootstrap — ACME challenge готов, сайт работает по HTTP)
+          ansible.builtin.command:
+            cmd: nginx -s reload
+
+        - name: Получение SSL-сертификата для library app
+          ansible.builtin.command:
+            argv:
+              - certbot
+              - certonly
+              - --webroot
+              - -w
+              - "{{ app_cbot_wroot }}"
+              - -d
+              - "{{ app_release_ngx_vhost_app }}"
+              - --cert-name
+              - "{{ app_release_ngx_vhost_app }}"
+              - --non-interactive
+              - --agree-tos
+              - --email
+              - "{{ app_certbot_email }}"
+          register: app_ngx_cbot_app
+          changed_when: >-
+            'Congratulations' in (app_ngx_cbot_app.stdout + (app_ngx_cbot_app.stderr | default('')))
+          until: app_ngx_cbot_app is succeeded
+          retries: "{{ app_cbot_retries }}"
+          delay: "{{ app_cbot_retry_delay }}"
+
+        - name: Получение SSL-сертификата для nextcloud
+          ansible.builtin.command:
+            argv:
+              - certbot
+              - certonly
+              - --webroot
+              - -w
+              - "{{ app_cbot_wroot }}"
+              - -d
+              - "{{ app_release_ngx_vhost_cloud }}"
+              - --cert-name
+              - "{{ app_release_ngx_vhost_cloud }}"
+              - --non-interactive
+              - --agree-tos
+              - --email
+              - "{{ app_certbot_email }}"
+          register: app_ngx_cbot_cloud
+          changed_when: >-
+            'Congratulations' in (app_ngx_cbot_cloud.stdout + (app_ngx_cbot_cloud.stderr | default('')))
+          until: app_ngx_cbot_cloud is succeeded
+          retries: "{{ app_cbot_retries }}"
+          delay: "{{ app_cbot_retry_delay }}"
+
+        - name: Повторная проверка сертификата library app после certbot
+          ansible.builtin.stat:
+            path: "{{ app_release_ngx_crtpath_app }}"
+          register: app_ngx_stat_cert_app_post
+
+        - name: Повторная проверка сертификата nextcloud после certbot
+          ansible.builtin.stat:
+            path: "{{ app_release_ngx_crtpath_cloud }}"
+          register: app_ngx_stat_cert_cloud_post
+
+        - name: Обновление SSL-флагов после certbot
+          ansible.builtin.set_fact:
+            app_ngx_ssl_app: "{{ app_ngx_stat_cert_app_post.stat.exists }}"
+            app_ngx_ssl_cloud: "{{ app_ngx_stat_cert_cloud_post.stat.exists }}"
+
+    - name: Финальный nginx конфиг для library app
+      ansible.builtin.template:
+        src: nginx-app.conf.j2
+        dest: "{{ [app_release_ngx_root_app, app_release_ngx_cfg_name_app] | join('/') }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Финальный nginx конфиг для nextcloud
+      ansible.builtin.template:
+        src: nginx-cloud.conf.j2
+        dest: "{{ [app_release_ngx_root_cloud, app_release_ngx_cfg_name_cloud] | join('/') }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Проверка финального конфига nginx (dev/test)
+      ansible.builtin.command:
+        cmd: nginx -t
+      changed_when: false
+
+    - name: Перезагрузка nginx (финальная)
+      ansible.builtin.command:
+        cmd: nginx -s reload
+
+- when: app_release_ngx_docker_enabled | bool
+  block:
+    - name: Создание директории для nginx конфигов (prod)
+      ansible.builtin.file:
+        path: "{{ app_release_ngx_root_app }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Проверка SSL-сертификата library app (prod)
+      ansible.builtin.stat:
+        path: "{{ app_release_ngx_crtpath_app }}"
+      register: app_ngx_stat_cert_app
+
+    - name: Проверка SSL-сертификата nextcloud (prod)
+      ansible.builtin.stat:
+        path: "{{ app_release_ngx_crtpath_cloud }}"
+      register: app_ngx_stat_cert_cloud
+
+    - name: Установка SSL-флагов (prod)
+      ansible.builtin.set_fact:
+        app_ngx_ssl_app: "{{ app_ngx_stat_cert_app.stat.exists | default(false) }}"
+        app_ngx_ssl_cloud: "{{ app_ngx_stat_cert_cloud.stat.exists | default(false) }}"
+
+    - when: not (app_ngx_ssl_app | bool) or not (app_ngx_ssl_cloud | bool)
+      block:
+        - name: Bootstrap HTTP конфиг для library app (prod, без SSL)
+          ansible.builtin.template:
+            src: nginx-app.conf.j2
+            dest: "{{ [app_release_ngx_root_app, app_release_ngx_cfg_name_app] | join('/') }}"
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Bootstrap HTTP конфиг для nextcloud (prod, без SSL)
+          ansible.builtin.template:
+            src: nginx-cloud.conf.j2
+            dest: "{{ [app_release_ngx_root_cloud, app_release_ngx_cfg_name_cloud] | join('/') }}"
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Тест bootstrap конфига nginx (prod)
+          community.docker.docker_compose_v2_exec:
+            project_src: "{{ app_release_compose_src }}"
+            service: "{{ app_ngx_dcompose_srvname }}"
+            command: nginx -t
+
+        - name: Перезагрузка nginx (bootstrap, prod)
+          community.docker.docker_compose_v2_exec:
+            project_src: "{{ app_release_compose_src }}"
+            service: "{{ app_ngx_dcompose_srvname }}"
+            command: nginx -s reload
+
+        - name: Получение SSL-сертификата для library app (prod)
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -f
+              - "{{ app_release_compose_file }}"
+              - run
+              - --rm
+              - certbot
+              - certonly
+              - --webroot
+              - -w
+              - /var/www/certbot
+              - -d
+              - "{{ app_release_ngx_vhost_app }}"
+              - --cert-name
+              - "{{ app_release_ngx_vhost_app }}"
+              - --non-interactive
+              - --agree-tos
+              - --email
+              - "{{ app_certbot_email }}"
+
+        - name: Получение SSL-сертификата для nextcloud (prod)
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -f
+              - "{{ app_release_compose_file }}"
+              - run
+              - --rm
+              - certbot
+              - certonly
+              - --webroot
+              - -w
+              - /var/www/certbot
+              - -d
+              - "{{ app_release_ngx_vhost_cloud }}"
+              - --cert-name
+              - "{{ app_release_ngx_vhost_cloud }}"
+              - --non-interactive
+              - --agree-tos
+              - --email
+              - "{{ app_certbot_email }}"
+
+        - name: Повторная проверка сертификата library app (prod)
+          ansible.builtin.stat:
+            path: "{{ app_release_ngx_crtpath_app }}"
+          register: app_ngx_stat_cert_app_post
+
+        - name: Повторная проверка сертификата nextcloud (prod)
+          ansible.builtin.stat:
+            path: "{{ app_release_ngx_crtpath_cloud }}"
+          register: app_ngx_stat_cert_cloud_post
+
+        - name: Обновление SSL-флагов после certbot (prod)
+          ansible.builtin.set_fact:
+            app_ngx_ssl_app: "{{ app_ngx_stat_cert_app_post.stat.exists }}"
+            app_ngx_ssl_cloud: "{{ app_ngx_stat_cert_cloud_post.stat.exists }}"
+
+    - name: Финальный nginx конфиг для library app (prod)
+      ansible.builtin.template:
+        src: nginx-app.conf.j2
+        dest: "{{ [app_release_ngx_root_app, app_release_ngx_cfg_name_app] | join('/') }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Финальный nginx конфиг для nextcloud (prod)
+      ansible.builtin.template:
+        src: nginx-cloud.conf.j2
+        dest: "{{ [app_release_ngx_root_cloud, app_release_ngx_cfg_name_cloud] | join('/') }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Тест финального конфига nginx (prod)
+      community.docker.docker_compose_v2_exec:
+        project_src: "{{ app_release_compose_src }}"
+        service: "{{ app_ngx_dcompose_srvname }}"
+        command: nginx -t
+      register: app_ngx_test_docker
+
+    - name: Проверка результата nginx -t (prod)
+      ansible.builtin.fail:
+        msg: "nginx -t failed: {{ app_ngx_test_docker.stderr }}"
+      when: "'test is successful' not in (app_ngx_test_docker.stderr | default(''))"
+
+    - name: Перезагрузка nginx (финальная, prod)
+      community.docker.docker_compose_v2_exec:
+        project_src: "{{ app_release_compose_src }}"
+        service: "{{ app_ngx_dcompose_srvname }}"
+        command: nginx -s reload

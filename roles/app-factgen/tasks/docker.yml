@@ -1,0 +1,16 @@
+---
+- name: Docker факты
+  tags:
+    - always
+    - app
+  block:
+
+    - name: Пути к файлам docker-compose стека приложения
+      ansible.builtin.set_fact:
+        app_factgen_compose_src: "{{ app_compose_src }}"
+        app_factgen_compose_file: "{{ [app_compose_src, 'docker-compose.yml'] | join('/') }}"
+        app_factgen_env_file: "{{ [app_compose_src, '.env'] | join('/') }}"
+
+    - name: Путь к docker-compose файлу nextcloud
+      ansible.builtin.set_fact:
+        app_factgen_nextcloud_compose_src: "{{ app_nextcloud_compose_src | default(app_compose_src) }}"

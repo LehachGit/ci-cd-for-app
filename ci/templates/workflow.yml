@@ -1,0 +1,83 @@
+variables:
+
+  # окружение в веб интерфейсе gitlab-ci
+  ENVIRONMENT: development
+
+  # директория клонирования ci/cd репозитория
+  DEPLOYMENT_DIRECTORY: .deployment
+
+  # директория с инвентарными файлами и переменными
+  INVENTORY_DIRECTORY: inventory
+
+  # директория плейбуков
+  PLAYBOOK_DIRECTORY: playbooks
+
+  # тег запуска деплоя приложения
+  RELEASE_APP_MOD: "app"
+
+default:
+  image: nexus.d-element.ru/repository/devops/ansible:2.13-infra
+  retry:
+    max: 1
+  timeout: 10 minutes
+  before_script: |
+
+    # создание закрытого ключа для подключения из переменной GITLAB-CI
+    set -e
+    eval $(ssh-agent -s)
+    mkdir -p ~/.ssh
+    cp -f "${SSH_PRIVATE_KEY}" ~/.ssh/id_rsa
+    chmod 600 ~/.ssh/id_rsa
+    ssh-add ~/.ssh/id_rsa
+    echo -e "Host *\n\tStrictHostKeyChecking no" > ~/.ssh/config
+
+    # клонирование репозитория Deployment
+    git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_NAMESPACE}/deployment ${DEPLOYMENT_DIRECTORY}
+
+    # установка зависимостей ansible
+    cd ${DEPLOYMENT_DIRECTORY}
+    ansible-galaxy collection install -r requirements.yml --ignore-errors
+
+workflow:
+  rules:
+
+    # запрещён запуск для merge request
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      when: never
+
+    # production — ветки main / master
+    - if: $CI_COMMIT_REF_NAME =~ /(^main$|^master$)/
+      variables:
+        ENVIRONMENT: production
+
+    # testing — ветка test
+    - if: $CI_COMMIT_REF_NAME == "test"
+      variables:
+        ENVIRONMENT: testing
+
+    # frontend — ветки содержащие "frontend" в названии (frontend, mock-frontend, frontend-v2 и т.д.)
+    - if: $CI_COMMIT_REF_NAME =~ /frontend/
+      variables:
+        ENVIRONMENT: frontend
+
+    # development — все остальные ветки (кроме stage)
+    - if: $CI_COMMIT_REF_NAME =~ /^stage$/
+      when: never
+
+    # разрешён запуск для push и ручного запуска
+    - if: $CI_PIPELINE_SOURCE =~ /(push|web)/
+      when: always
+
+    # для остальных условий CI отключён
+    - when: never
+
+stages:
+
+  # проверка условий и вывод фактов перед ручным запуском
+  - preflight
+
+  # деплой: синхронизация кода, перезапуск контейнера, обновление nginx
+  - deployment
+
+  # очистка старых релизов и конфигов
+  - cleanup

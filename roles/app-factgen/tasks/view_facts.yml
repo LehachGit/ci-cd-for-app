@@ -1,0 +1,94 @@
+---
+- name: Вывод фактов деплоя
+  tags:
+    - never
+    - view-facts
+  block:
+    - name: CI / Окружение
+      ansible.builtin.debug:
+        msg: "{{ item.value }}"
+      with_items:
+        - key: "SHA коммита"
+          value: "{{ app_factgen_ci_sha }}"
+        - key: "Ветка (исходная)"
+          value: "{{ app_factgen_ci_branch }}"
+        - key: "Ветка (clean)"
+          value: "{{ app_factgen_common_branch }}"
+        - key: "CI окружение"
+          value: "{{ app_factgen_ci_env }}"
+        - key: "Окружение деплоя"
+          value: "{{ app_factgen_common_env }}"
+        - key: "Стандартная ветка"
+          value: "{{ (app_factgen_common_default_branch | bool) | ternary('Да', 'Нет') }}"
+        - key: "Директория ansible"
+          value: "{{ app_factgen_common_ansible_root }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Пути релизов
+      ansible.builtin.debug:
+        msg: "{{ item.value }}"
+      with_items:
+        - key: "Корень релизов"
+          value: "{{ app_factgen_release_root }}"
+        - key: "Директория releases/"
+          value: "{{ app_factgen_release_releases_dir }}"
+        - key: "Симлинк current"
+          value: "{{ app_factgen_release_current }}"
+        - key: "Путь в контейнере"
+          value: "{{ app_release_container_path }}"
+        - key: "Старые релизы (к удалению)"
+          value: "{{ app_factgen_old_releases }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Docker / Compose
+      ansible.builtin.debug:
+        msg: "{{ item.value }}"
+      with_items:
+        - key: "Директория compose-стека"
+          value: "{{ app_factgen_compose_src }}"
+        - key: "docker-compose.yml"
+          value: "{{ app_factgen_compose_file }}"
+        - key: ".env стека"
+          value: "{{ app_factgen_env_file }}"
+        - key: "Порт node"
+          value: "{{ app_node_port }}"
+        - key: "Порт nextcloud"
+          value: "{{ app_nextcloud_port }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Nginx
+      ansible.builtin.debug:
+        msg: "{{ item.value }}"
+      with_items:
+        - key: "Режим nginx"
+          value: "{{ (app_ngx_docker_enabled | bool) | ternary('Docker-контейнер', 'Хостовой') }}"
+        - key: "Домен library"
+          value: "{{ app_factgen_ngx_vhost_app }}"
+        - key: "Домен nextcloud"
+          value: "{{ app_factgen_ngx_vhost_cloud }}"
+        - key: "Конфиг library"
+          value: "{{ [app_factgen_ngx_root_app, app_factgen_ngx_cfg_name_app] | join('/') }}"
+        - key: "Конфиг nextcloud"
+          value: "{{ [app_factgen_ngx_root_cloud, app_factgen_ngx_cfg_name_cloud] | join('/') }}"
+        - key: "Старые конфиги (к удалению)"
+          value: "{{ app_factgen_ngx_old_configs }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: SSL / Сертификаты
+      ansible.builtin.debug:
+        msg: "{{ item.value }}"
+      with_items:
+        - key: "Сертификат library"
+          value: "{{ app_factgen_ngx_crtpath_app }}"
+        - key: "Ключ library"
+          value: "{{ app_factgen_ngx_pkpath_app }}"
+        - key: "Сертификат nextcloud"
+          value: "{{ app_factgen_ngx_crtpath_cloud }}"
+        - key: "Ключ nextcloud"
+          value: "{{ app_factgen_ngx_pkpath_cloud }}"
+      loop_control:
+        label: "{{ item.key }}"

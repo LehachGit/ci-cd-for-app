@@ -1,0 +1,8 @@
+---
+- name: Удаление старых релизов (оставляем только текущий)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+    force: true
+  with_items: "{{ app_cleanup_old_releases }}"
+  when: app_cleanup_old_releases | length > 0

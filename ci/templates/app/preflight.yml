@@ -1,0 +1,14 @@
+preflight:factgen:
+  stage: preflight
+  environment:
+    name: ${ENVIRONMENT}
+  script: |
+
+    # вывод фактов деплоя
+    ansible-playbook \
+      -i ${INVENTORY_DIRECTORY}/global/hosts.yml \
+      -i ${INVENTORY_DIRECTORY}/${ENVIRONMENT}/hosts.yml \
+      --tags ${RELEASE_APP_MOD} \
+      --tags view-facts \
+      --vault-password-file $ANSIBLE_VAULT_PASSWORD \
+      ${PLAYBOOK_DIRECTORY}/${ENVIRONMENT}/factgen.yml

@@ -1,0 +1,4 @@
+---
+# Количество повторных попыток при ошибке certbot
+app_cbot_retries: 2
+app_cbot_retry_delay: 30

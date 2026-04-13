@@ -1,0 +1,14 @@
+---
+- name: Очистка старых релизов
+  ansible.builtin.import_tasks:
+    file: releases.yml
+  tags:
+    - never
+    - app
+
+- name: Очистка старых nginx конфигов
+  ansible.builtin.import_tasks:
+    file: nginx.yml
+  tags:
+    - never
+    - app

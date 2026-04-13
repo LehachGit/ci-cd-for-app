@@ -1,0 +1,48 @@
+---
+- name: SSL-сертификаты для dev/test (автоматически)
+  when: not (app_release_ngx_docker_enabled | bool)
+  block:
+
+    - name: Получение сертификата для library app
+      ansible.builtin.command:
+        argv:
+          - certbot
+          - certonly
+          - --webroot
+          - -w
+          - "{{ app_cbot_wroot }}"
+          - -d
+          - "{{ app_release_ngx_vhost_app }}"
+          - --cert-name
+          - "{{ app_release_ngx_vhost_app }}"
+          - --non-interactive
+          - --agree-tos
+          - --email
+          - "{{ app_certbot_email }}"
+      register: app_cbot_result_app
+      changed_when: "'Congratulations' in app_cbot_result_app.stdout"
+      until: app_cbot_result_app is succeeded
+      retries: "{{ app_cbot_retries }}"
+      delay: "{{ app_cbot_retry_delay }}"
+
+    - name: Получение сертификата для nextcloud
+      ansible.builtin.command:
+        argv:
+          - certbot
+          - certonly
+          - --webroot
+          - -w
+          - "{{ app_cbot_wroot }}"
+          - -d
+          - "{{ app_release_ngx_vhost_cloud }}"
+          - --cert-name
+          - "{{ app_release_ngx_vhost_cloud }}"
+          - --non-interactive
+          - --agree-tos
+          - --email
+          - "{{ app_certbot_email }}"
+      register: app_cbot_result_cloud
+      changed_when: "'Congratulations' in app_cbot_result_cloud.stdout"
+      until: app_cbot_result_cloud is succeeded
+      retries: "{{ app_cbot_retries }}"
+      delay: "{{ app_cbot_retry_delay }}"

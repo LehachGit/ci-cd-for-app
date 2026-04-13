@@ -1,0 +1,23 @@
+---
+- name: Удаление конфигурационных файлов nginx старых веток
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  with_items: "{{ app_cleanup_ngx_old_configs }}"
+  when: app_cleanup_ngx_old_configs | length > 0
+
+- name: Перезагрузка nginx после очистки конфигов (dev/test)
+  ansible.builtin.command:
+    cmd: nginx -s reload
+  when:
+    - app_release_ngx_docker_enabled is false
+    - app_cleanup_ngx_old_configs | length > 0
+
+- name: Перезагрузка nginx в docker после очистки конфигов (prod)
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_ngx_dcompose_srvname }}"
+    command: nginx -s reload
+  when:
+    - app_release_ngx_docker_enabled is true
+    - app_cleanup_ngx_old_configs | length > 0

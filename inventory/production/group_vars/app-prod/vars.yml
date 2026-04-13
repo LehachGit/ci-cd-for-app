@@ -1,0 +1,41 @@
+---
+# postgres настройки
+app_postgres_user: library
+app_postgres_db: 3d_library
+
+# порт в контейнере ноды, 127:0.0.1:порт
+app_node_port: 3000
+
+# Порт nextcloud на хосте
+app_nextcloud_port: 8080
+
+# Имя контейнера nextcloud (для NEXTCLOUD_URL внутри Docker-сети).
+app_nextcloud_container_name: nextcloud_digi_tech
+
+# выбор где nginx
+app_ngx_docker_enabled: true
+
+# Директория docker-compose
+app_compose_src: /opt/docker/delement/digi-tech/3d_library_app
+
+# Корневая директория для релиза
+app_release_wroot: /opt/docker/delement/digi-tech/3d_library_app
+
+# Имя поддиректории для релизов
+app_release_dirname: library_data
+
+# Директория nginx конфигов на хосте
+app_ngx_conf_dir: /opt/docker/delement/digi-tech/3d_library_app/nginx/conf.d
+
+# Директория сертификатов Let's Encrypt
+app_ngx_letsencrypt_cfgdir: /opt/docker/delement/digi-tech/3d_library_app/certbot/conf
+
+# Домены nextcloud и library
+app_library_domain: library.digi-tech.dev
+app_cloud_domain: cloud.digi-tech.dev
+
+# имя nginx контейнера
+app_ngx_dcompose_srvname: nginx
+
+# Email для регистрации в Let's Encrypt
+app_certbot_email: admin@digi-tech.dev

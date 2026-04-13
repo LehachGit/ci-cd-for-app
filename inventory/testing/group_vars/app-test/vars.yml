@@ -1,0 +1,51 @@
+---
+# порт в контейнере ноды, 127:0.0.1:порт
+app_node_port: 3002
+
+# Порт nextcloud-test на хосте (контейнер nextcloud_digi_tech_test).
+app_nextcloud_port: 8081
+
+# Имя контейнера nextcloud (для NEXTCLOUD_URL внутри Docker-сети).
+app_nextcloud_container_name: nextcloud_digi_tech_test
+
+# имя директории приложения
+app_release_dirname: library.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+
+app_release_env_dir: test
+
+# имя бд postgres
+app_postgres_db: 3d_library_test
+
+# владелец файлов приложения
+app_common_fowner: www-data
+app_common_fgroup: web
+
+# выбор где nginx
+app_ngx_docker_enabled: false
+
+# директория для nginx конфигов
+app_ngx_vhosts_dir: /etc/nginx/conf.d/virtual-hosts
+
+# Webroot для certbot (ACME http-01 challenge).
+app_cbot_wroot: /var/www/html
+
+# Директория хранения сертификатов Let's Encrypt.
+app_ngx_letsencrypt_cfgdir: /etc/letsencrypt
+
+# корневая директория для релизов приложения
+app_release_wroot: /var/www/web/sites
+
+# домен без префикса nextcloud library
+app_library_domain_base: library.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+
+# домен без префикса nextcloud 
+app_cloud_domain_base: cloud.digi-tech.dev.91-226-83-103.ip.dev.2204535.ru
+
+# директория compose файла
+app_compose_src: /opt/docker/digi-tech/library-app
+
+# пользователь бд postgres
+app_postgres_user: library
+
+# Email для регистрации в Let's Encrypt (уведомления об истечении сертификатов)
+app_certbot_email: admin@digi-tech.dev

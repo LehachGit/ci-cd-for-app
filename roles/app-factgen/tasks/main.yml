@@ -1,0 +1,24 @@
+---
+- name: Общие факты окружения
+  ansible.builtin.import_tasks:
+    file: common.yml
+
+- name: Факты путей релиза
+  ansible.builtin.import_tasks:
+    file: paths.yml
+
+- name: Факты nginx
+  ansible.builtin.import_tasks:
+    file: nginx.yml
+
+- name: Факты docker
+  ansible.builtin.import_tasks:
+    file: docker.yml
+
+- name: Подготовка переменных для ролей
+  ansible.builtin.import_tasks:
+    file: role_vars.yml
+
+- name: Вывод переменных
+  ansible.builtin.import_tasks:
+    file: view_facts.yml

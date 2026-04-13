@@ -1,0 +1,38 @@
+---
+- name: Переключение симлинка current и очистка старых релизов
+  community.general.deploy_helper:
+    path: "{{ app_release_root }}"
+    release: "{{ deploy_helper.new_release }}"
+    state: finalize
+    keep_releases: "{{ app_release_keep_releases }}"
+  when: ansible_check_mode is false
+
+- name: Пересоздание current как относительного симлинка (для docker)
+  ansible.builtin.file:
+    src: "releases/{{ deploy_helper.new_release }}"
+    dest: "{{ app_release_root }}/current"
+    state: link
+    force: true
+  when:
+    - ansible_check_mode is false
+    - app_release_ngx_docker_enabled | bool
+
+- name: PM2 restart процесса окружения (dev/test/frontend)
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ app_release_compose_src }}"
+    service: "{{ app_node_service_name }}"
+    command: pm2 restart {{ app_release_common_env }}
+  when:
+    - ansible_check_mode is false
+    - not (app_release_ngx_docker_enabled | bool)
+
+- name: Перезапуск node-контейнера (prod)
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_release_compose_src }}"
+    services:
+      - "{{ app_node_service_name }}"
+    state: present
+    recreate: always
+  when:
+    - ansible_check_mode is false
+    - app_release_ngx_docker_enabled | bool

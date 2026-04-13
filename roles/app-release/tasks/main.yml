@@ -1,0 +1,49 @@
+---
+- name: Инициализация deploy_helper
+  ansible.builtin.import_tasks:
+    file: release_init.yml
+  tags:
+    - never
+    - app
+
+- name: Синхронизация исходников
+  ansible.builtin.import_tasks:
+    file: sync.yml
+  tags:
+    - never
+    - app
+
+- name: Хуки after-sync
+  ansible.builtin.import_tasks:
+    file: hooks_after_sync.yml
+  tags:
+    - never
+    - app
+
+- name: Генерация .env файла приложения
+  ansible.builtin.import_tasks:
+    file: env.yml
+  tags:
+    - never
+    - app
+
+- name: Обновление docker-compose, .env стека и сборка через exec
+  ansible.builtin.import_tasks:
+    file: compose.yml
+  tags:
+    - never
+    - app
+
+- name: Обновление nginx конфигов
+  ansible.builtin.import_tasks:
+    file: nginx.yml
+  tags:
+    - never
+    - app
+
+- name: Финализация релиза (переключение симлинка и перезапуск контейнера)
+  ansible.builtin.import_tasks:
+    file: release_finalize.yml
+  tags:
+    - never
+    - app

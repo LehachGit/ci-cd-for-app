@@ -1,0 +1,33 @@
+---
+# отладочный режим — эмулирует CI-переменные локально
+app_factgen_debug_mode: false
+app_factgen_ci_sha_debug: q1w2e3r4t5y6u7i8o9p0
+app_factgen_ci_branch_debug: dev
+app_factgen_ci_dir_debug: "{{ playbook_dir }}"
+app_factgen_ci_env_debug: development
+app_factgen_ci_server_host_debug: gitlab.example.ru
+app_factgen_ci_project_path_debug: 3d-models/app.git
+app_factgen_ci_deployment_dirname_debug: .deployment
+
+# ветки, считающиеся "стандартными" (не требуют префикса в домене).
+# Для этих веток домен использует имя окружения (dev/test/frontend),
+# а не конкретное имя ветки (mock-frontend, feature-branch).
+app_factgen_common_default_branches:
+  - main
+  - master
+  - test
+  - dev
+  - frontend   # все ветки с "frontend" → домен "frontend.xxx"
+
+# ветки, которые не удаляются при cleanup
+app_factgen_common_clean_disabled:
+  - main
+  - master
+  - test
+  - dev
+  - frontend
+
+# хуки (пути к файлам относительно deployment директории)
+app_factgen_hooks_before_sync_files: []
+app_factgen_hooks_after_sync_files: []
+app_factgen_hooks_before_release_files: []

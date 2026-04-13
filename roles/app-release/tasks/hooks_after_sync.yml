@@ -1,0 +1,15 @@
+---
+- name: Проверка наличия хуков after-sync
+  ansible.builtin.stat:
+    path: "{{ [app_release_common_ansible_root, item] | join('/') }}"
+  delegate_to: localhost
+  register: app_release_hooks_after_sync_stat
+  with_items: "{{ app_release_hooks_after_sync_files }}"
+
+- name: Запуск хуков after-sync
+  ansible.builtin.include_tasks:
+    file: "{{ hook.stat.path }}"
+  with_items: "{{ app_release_hooks_after_sync_stat.results }}"
+  when: hook.stat.exists
+  loop_control:
+    loop_var: hook
